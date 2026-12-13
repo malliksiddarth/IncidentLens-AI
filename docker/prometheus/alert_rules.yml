@@ -1,0 +1,28 @@
+groups:
+  - name: shop-slo
+    rules:
+      - alert: ShopHighErrorRate
+        expr: sum(rate(shop_http_requests_total{status=~"5.."}[1m])) / clamp_min(sum(rate(shop_http_requests_total[1m])), 0.001) > 0.05
+        for: 30s
+        labels: {severity: critical, service: shop-api}
+        annotations: {summary: "More than 5% of shop-api requests are failing with 5xx"}
+      - alert: ShopHighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(shop_http_request_duration_seconds_bucket[1m]))) > 1
+        for: 30s
+        labels: {severity: warning, service: shop-api}
+        annotations: {summary: "shop-api p95 latency above 1s"}
+      - alert: ShopDatabaseHealthCheckFailing
+        expr: shop_db_up == 0
+        for: 15s
+        labels: {severity: critical, service: shop-api}
+        annotations: {summary: "shop-api cannot complete its database health check"}
+      - alert: OrderWorkerDown
+        expr: up{job="order-worker"} == 0
+        for: 15s
+        labels: {severity: critical, service: order-worker}
+        annotations: {summary: "order-worker metrics endpoint is not reachable"}
+      - alert: OrderBacklogGrowing
+        expr: shop_oldest_pending_order_age_seconds > 60
+        for: 30s
+        labels: {severity: warning, service: order-worker}
+        annotations: {summary: "Oldest pending order is older than 60s"}
