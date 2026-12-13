@@ -1,0 +1,707 @@
+{
+  "investigation_id": "inv-d85fab3a29",
+  "config": "multi_agent",
+  "config_label": "3. Multi-agent + RAG + MCP",
+  "provider": "ollama",
+  "model": "qwen2.5-3b-instruct",
+  "mcp_server": "incidentlens-observability",
+  "window_start": "2026-12-12T19:01:10.176Z",
+  "window_end": "2026-12-12T19:03:10.825Z",
+  "trigger": "On-call engineer requested an investigation of the shop platform for this time window.",
+  "started_at": 1797102575.316772,
+  "duration_s": 338.99,
+  "status": "completed",
+  "degraded_agents": [],
+  "report": {
+    "incident_detected": true,
+    "severity": "SEV2",
+    "root_cause_category": "downstream_dependency_latency",
+    "root_cause_summary": "The slow payment gateway responses are causing the issue, but the root cause is not clear if it's just latency or a configuration issue.",
+    "affected_components": [
+      "shop-api",
+      "payment gateway",
+      "database"
+    ],
+    "confidence": 0.7,
+    "evidence": [
+      {
+        "source": "logs",
+        "finding": "Slow payment gateway responses",
+        "quote": "Slow payment gateway response: 2947.27 ms (threshold 1000 ms) at 2026-12-12T19:02:22.278Z"
+      },
+      {
+        "source": "traces",
+        "finding": "HTTP POST /orders",
+        "quote": "POST /orders -> 201 in 2947.3 ms at 2026-12-12T19:03:03.832Z"
+      },
+      {
+        "source": "logs",
+        "finding": "Slowest payment gateway response",
+        "quote": "Slow payment gateway response: 2947.27 ms (threshold 1000 ms) at 2026-12-12T19:02:22.278Z"
+      },
+      {
+        "source": "metrics",
+        "finding": "shop-api request rate dropped",
+        "quote": "request_rate (req/s) dropped from 1.88 req/s to 2.65 req/s at T-40s"
+      },
+      {
+        "source": "metrics",
+        "finding": "shop-api payment gateway latency increased",
+        "quote": "payment_gateway_latency_p95 (s) increased from 0.00 s to 2.95 s at T-50s"
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "category": "downstream_dependency_latency",
+        "explanation": "The slow payment gateway responses are causing the issue, but the root cause is not clear if it's just latency or a configuration issue.",
+        "why_less_likely": "The slow gateway responses are consistent with the metrics showing increased latency and pool utilization."
+      },
+      {
+        "category": "application_code_bug",
+        "explanation": "There could be a bug in the application code that is not explained by the configuration changes or metrics alone.",
+        "why_less_likely": "The deployment history shows recent changes that align with the symptoms, but the metrics suggest a broader issue."
+      }
+    ],
+    "remediation_steps": [
+      {
+        "action": "Contact the payment provider and open a ticket with trace ids and timings",
+        "rationale": "To understand the root cause of the slow gateway responses and potential configuration issues.",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-003 \u00a7 Remediation"
+      },
+      {
+        "action": "Keep the client timeout bounded",
+        "rationale": "To avoid tying up request threads longer and potentially masking the root cause.",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-003 \u00a7 Remediation"
+      },
+      {
+        "action": "Consider enabling queued (asynchronous) authorization for low-risk orders",
+        "rationale": "To handle the slow gateway responses and reduce the impact on checkout.",
+        "risk": "medium",
+        "requires_approval": true,
+        "runbook_citation": "RB-003 \u00a7 Remediation"
+      }
+    ],
+    "uncertainty": "The slow gateway responses are consistent with the metrics showing increased latency and pool utilization, but the root cause is not clear if it's just latency or a configuration issue.",
+    "timeline": [
+      {
+        "time": "T-50s",
+        "event": "Payment gateway responses are slow"
+      },
+      {
+        "time": "T-40s",
+        "event": "Shop API request rate drops"
+      },
+      {
+        "time": "T-50s",
+        "event": "Shop API payment gateway latency increases"
+      }
+    ]
+  },
+  "agent_findings": {
+    "log_findings": {
+      "summary": "There are frequent slow payment gateway responses, which are causing warnings and impacting the performance of the shop-api service. The slowest response observed was 2947.27 ms, which is well above the threshold of 1000 ms. This indicates potential issues with the payment gateway or network latency",
+      "incident_signals_present": true,
+      "evidence": [
+        {
+          "source": "logs",
+          "finding": "Slow payment gateway responses",
+          "quote": "Slow payment gateway response: 2947.27 ms (threshold 1000 ms) at 2026-12-12T19:02:22.278Z"
+        },
+        {
+          "source": "logs",
+          "finding": "HTTP POST /orders",
+          "quote": "POST /orders -> 201 in 2947.3 ms at 2026-12-12T19:03:03.832Z"
+        },
+        {
+          "source": "traces",
+          "finding": "Slowest payment gateway response",
+          "quote": "Slow payment gateway response: 2947.27 ms (threshold 1000 ms) at 2026-12-12T19:02:22.278Z"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "payment gateway"
+      ],
+      "anomalies": [
+        {
+          "service": "shop-api",
+          "level": "WARNING",
+          "pattern": "Slow payment gateway response: <n> ms (threshold <n> ms)",
+          "count": 21,
+          "first_seen": "2026-12-12T19:02:07.159Z"
+        },
+        {
+          "service": "shop-api",
+          "level": "WARNING",
+          "pattern": "POST /orders -> <n> in <n> ms",
+          "count": 21,
+          "first_seen": "2026-12-12T19:02:07.165Z"
+        },
+        {
+          "service": "shop-api",
+          "level": "WARNING",
+          "pattern": "Slow payment gateway response: 2947.27 ms (threshold 1000 ms)",
+          "count": 4,
+          "first_seen": "2026-12-12T19:02:22.278Z"
+        }
+      ]
+    },
+    "metric_findings": {
+      "summary": "Shop API request rate and payment gateway latency have dropped significantly, indicating potential issues with the API or payment gateway. Database pool utilization is also increasing, which could indicate a growing load on the database. No service health issues detected, but the metrics suggest a '",
+      "incident_signals_present": true,
+      "database_status": "connect_ms: 40.5, server_version: 16.16, uptime_seconds: 1607, max_connections: 60, connections_total: 6, connections_by_application_and_state: [idle: 5, idle: 1], sessions_waiting_on_locks: 0, oldest",
+      "service_health": "order-worker: up, shop-api: up, prometheus: up, order-worker_last_heartbeat_age_s: 3.1",
+      "evidence": [
+        {
+          "source": "metrics",
+          "finding": "shop-api request rate dropped from 1.88 req/s to 2.65 req/s, first seen at T-40s",
+          "quote": "query_metrics - metric: request_rate (req/s), step: 1m, at T-40s: 2.6485, max: 2.6882, last: 2.6882 at T-0s, first anomalous: T-40s, current: 1.8848, max: 2.2909, last: 1.9273 at T-0s, step: 1m, at T-"
+        },
+        {
+          "source": "metrics",
+          "finding": "shop-api payment gateway latency increased from 0.00 s to 2.95 s, first seen at T-50s",
+          "quote": "query_metrics - metric: payment_gateway_latency_p95 (s), step: 1m, at T-50s: 2.95, max: 2.95, last: 2.95 at T-0s, first anomalous: T-50s, current: 0.0 at T-0s, step: 1m, at T-"
+        },
+        {
+          "source": "metrics",
+          "finding": "shop-api database pool utilization increased from 0.10 to 0.20, first seen at T-0s",
+          "quote": "query_metrics - metric: db_pool_utilization (ratio), step: 1m, at T-0s: 0.2, max: 0.2, last: 0.2 at T-0s, first anomalous: N/A, current: 0.1 at T-0s, step: 1m, at T-"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "payment gateway",
+        "database"
+      ],
+      "anomalies": [
+        {
+          "metric": "request_rate (req/s)",
+          "baseline": "recent 1.8848, max 2.2909, last 1.9273 at T-0s",
+          "current": "recent 2.6485, max 2.6882, last 2.6882 at T-0s",
+          "first_anomalous_at": "T-40s"
+        },
+        {
+          "metric": "payment_gateway_latency_p95 (s)",
+          "baseline": "recent 0.0, max 0.0, last 0.0 at T-0s",
+          "current": "recent 2.95, max 2.95, last 2.95 at T-0s",
+          "first_anomalous_at": "T-50s"
+        },
+        {
+          "metric": "db_pool_utilization (ratio)",
+          "baseline": "recent 0.1, max 0.2, last 0.2 at T-0s",
+          "current": "recent 0.2 at T-0s",
+          "first_anomalous_at": "N/A"
+        }
+      ]
+    },
+    "runbook_findings": {
+      "queries": [
+        "Slow payment gateway response: <n> ms (threshold <n> ms); POST /orders -> <n> in <n> ms",
+        "slow payment gateway response shop-api 1000 ms",
+        "shop-api request rate drop payment gateway latency"
+      ],
+      "components_filter": [
+        "shop-api"
+      ],
+      "documents": [
+        {
+          "chunk_id": "RB-003::symptoms::0",
+          "doc_id": "RB-003",
+          "title": "Slow checkout caused by payment gateway latency",
+          "section": "Symptoms",
+          "text": "Slow checkout caused by payment gateway latency \u2014 Symptoms\n- `latency_p95` rises (often 2\u20134 s) and `latency_p95_by_route` shows the increase\n  only on `/orders` (POST); `/products` routes stay fast.\n- `payment_gateway_latency_p95` rises from a ~0.1 s baseline to seconds.\n- shop-api logs WARNING `Slow payment gateway response: <n> ms (threshold 1000 ms)`;\n  slow requests are also logged as `POST /orders -> 201 in <n> ms` at WARNING.\n- `error_rate` usually stays low: requests are slow but succeed. If latency\n  exceeds the 5 s client timeout you also see `Payment gateway request timed out`\n  and 504 responses.\n- Traces: in `slowest_traces` the child span `payment.authorize` (and the httpx\n  `POST` client span) accounts for most (>80%) of the request duration.\n- Database metrics are normal: `db_pool_utilization` low, `shop_db_up` = 1.",
+          "path": "knowledge_base/runbooks/RB-003-payment-gateway-latency.md",
+          "score": 0.729,
+          "doc_type": "runbook",
+          "components": "payment-gateway,shop-api",
+          "failure_modes": "downstream_dependency_latency",
+          "filtered": true,
+          "citation": "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Symptoms (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+          "excerpt": "Slow checkout caused by payment gateway latency \u2014 Symptoms\n- `latency_p95` rises (often 2\u20134 s) and `latency_p95_by_route` shows the increase\n  only on `/orders` (POST); `/products` routes stay fast.\n- `payment_gateway_latency_p95` rises from a ~0.1 s baseline to seconds.\n- shop-api logs WARNING `Slow payment gateway response: <n> ms (threshold 1000 ms)`;\n  slow requests are also logged as `POST /orders -> 201 in <n> ms` at WARNING.\n- `error_rate` usually stays low: requests are slow but succeed.",
+          "query_components": [
+            "shop-api"
+          ],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-003::remediation::0",
+          "doc_id": "RB-003",
+          "title": "Slow checkout caused by payment gateway latency",
+          "section": "Remediation",
+          "text": "Slow checkout caused by payment gateway latency \u2014 Remediation\n1. Communicate: checkout is slow, browsing is unaffected.\n2. Contact the payment provider and open a ticket with trace ids and timings.\n3. Keep the client timeout bounded (`payment.timeout_seconds`, default 5 s); do\n   not raise it \u2014 that ties up request threads longer.\n4. If the provider offers a secondary region/endpoint, fail over via a config\n   deployment (requires approval).\n5. Consider enabling queued (asynchronous) authorization for low-risk orders.",
+          "path": "knowledge_base/runbooks/RB-003-payment-gateway-latency.md",
+          "score": 0.7437,
+          "doc_type": "runbook",
+          "components": "payment-gateway,shop-api",
+          "failure_modes": "downstream_dependency_latency",
+          "filtered": true,
+          "citation": "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Remediation (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+          "excerpt": "Slow checkout caused by payment gateway latency \u2014 Remediation\n1. Communicate: checkout is slow, browsing is unaffected.\n2. Contact the payment provider and open a ticket with trace ids and timings.\n3. Keep the client timeout bounded (`payment.timeout_seconds`, default 5 s); do\n   not raise it \u2014 that ties up request threads longer.\n4. If the provider offers a secondary region/endpoint, fail over via a config\n   deployment (requires approval).\n5. Consider enabling queued (asynchronous) authorizati",
+          "query_components": [
+            "shop-api"
+          ],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-008::decision_tree::0",
+          "doc_id": "RB-008",
+          "title": "Triage for elevated shop-api latency",
+          "section": "Decision tree",
+          "text": "Triage for elevated shop-api latency \u2014 Decision tree\n1. **Which routes are slow?** Query `latency_p95_by_route`.\n   - Only `/orders` (POST) \u2192 checkout dependencies. Continue with step 2.\n   - All routes \u2192 shared resource (database pool, CPU). Go to step 3.\n2. **Checkout only** \u2014 open `get_error_traces` \u2192 `slowest_traces`:\n   - `payment.authorize` dominates the child breakdown \u2192 payment gateway latency\n     (RB-003). Confirm with `payment_gateway_latency_p95`.\n   - SQL / `connect` spans dominate \u2192 database (step 3).\n3. **All routes** \u2014\n   - Durations cluster at ~3 s and requests fail with 503 \u2192 the 3 s pool timeout;\n     the pool is exhausted (RB-002).\n   - Slow but successful SQL spans, sessions waiting on locks \u2192 RB-009.\n   - High CPU / memory on the host \u2192 RB-010.",
+          "path": "knowledge_base/runbooks/RB-008-high-latency-triage.md",
+          "score": 0.6033,
+          "doc_type": "runbook",
+          "components": "shop-api,payment-gateway,database",
+          "failure_modes": "downstream_dependency_latency,database_connection_pool_exhaustion,resource_saturation",
+          "filtered": true,
+          "citation": "[RB-008] Triage for elevated shop-api latency \u00a7 Decision tree (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+          "excerpt": "Triage for elevated shop-api latency \u2014 Decision tree\n1. **Which routes are slow?** Query `latency_p95_by_route`.\n   - Only `/orders` (POST) \u2192 checkout dependencies. Continue with step 2.\n   - All routes \u2192 shared resource (database pool, CPU). Go to step 3.\n2. **Checkout only** \u2014 open `get_error_traces` \u2192 `slowest_traces`:\n   - `payment.authorize` dominates the child breakdown \u2192 payment gateway latency\n     (RB-003). Confirm with `payment_gateway_latency_p95`.\n   - SQL / `connect` spans dominate ",
+          "query_components": [
+            "shop-api"
+          ],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-008::trigger::0",
+          "doc_id": "RB-008",
+          "title": "Triage for elevated shop-api latency",
+          "section": "Trigger",
+          "text": "Triage for elevated shop-api latency \u2014 Trigger\n`ShopHighLatencyP95` (p95 above 1 s for 30 s).",
+          "path": "knowledge_base/runbooks/RB-008-high-latency-triage.md",
+          "score": 0.5711,
+          "doc_type": "runbook",
+          "components": "shop-api,payment-gateway,database",
+          "failure_modes": "downstream_dependency_latency,database_connection_pool_exhaustion,resource_saturation",
+          "filtered": true,
+          "citation": "[RB-008] Triage for elevated shop-api latency \u00a7 Trigger (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+          "excerpt": "Triage for elevated shop-api latency \u2014 Trigger\n`ShopHighLatencyP95` (p95 above 1 s for 30 s).",
+          "query_components": [
+            "shop-api"
+          ],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-007::step_1_which_status_codes_and_routes::0",
+          "doc_id": "RB-007",
+          "title": "Triage for elevated shop-api error rate",
+          "section": "Step 1 \u2014 which status codes and routes?",
+          "text": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+          "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+          "score": 0.5234,
+          "doc_type": "runbook",
+          "components": "shop-api",
+          "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+          "filtered": true,
+          "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+          "excerpt": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+          "query_components": [
+            "shop-api"
+          ],
+          "agent": "runbook_agent"
+        }
+      ],
+      "procedures": [
+        {
+          "runbook": "RB-003",
+          "title": "Slow checkout caused by payment gateway latency",
+          "citation": "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Symptoms (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+          "steps": [
+            "Communicate: checkout is slow, browsing is unaffected.",
+            "Contact the payment provider and open a ticket with trace ids and timings.",
+            "Keep the client timeout bounded (`payment.timeout_seconds`, default 5 s); do not raise it \u2014 that ties up request threads longer.",
+            "If the provider offers a secondary region/endpoint, fail over via a config deployment (requires approval).",
+            "Consider enabling queued (asynchronous) authorization for low-risk orders."
+          ]
+        }
+      ]
+    }
+  },
+  "tool_calls": [
+    {
+      "agent": "metrics_agent",
+      "tool": "get_database_status",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 70.1,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 518,
+      "started_at": 1797102576.0025852,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_error_traces",
+      "arguments": {
+        "limit": 5
+      },
+      "ok": true,
+      "duration_ms": 203.9,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2116,
+      "started_at": 1797102576.1363254,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_application_logs",
+      "arguments": {
+        "min_level": "WARNING",
+        "limit": 6
+      },
+      "ok": true,
+      "duration_ms": 205.4,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 1995,
+      "started_at": 1797102576.137821,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "get_service_health",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 415.4,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 642,
+      "started_at": 1797102576.3478646,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "query_metrics",
+      "arguments": {
+        "metric": "overview"
+      },
+      "ok": true,
+      "duration_ms": 514.6,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2142,
+      "started_at": 1797102576.4470906,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "get_deployment_history",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 4.9,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2114,
+      "started_at": 1797102783.9220955,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "search_incident_history",
+      "arguments": {
+        "query": "Slow payment gateway response: <n> ms (threshold <n> ms) POST /orders -> <n> in <n> ms",
+        "limit": 3
+      },
+      "ok": true,
+      "duration_ms": 3.0,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 126,
+      "started_at": 1797102783.9252481,
+      "llm_selected": false
+    }
+  ],
+  "rag_documents": [
+    {
+      "chunk_id": "RB-003::symptoms::0",
+      "doc_id": "RB-003",
+      "title": "Slow checkout caused by payment gateway latency",
+      "section": "Symptoms",
+      "text": "Slow checkout caused by payment gateway latency \u2014 Symptoms\n- `latency_p95` rises (often 2\u20134 s) and `latency_p95_by_route` shows the increase\n  only on `/orders` (POST); `/products` routes stay fast.\n- `payment_gateway_latency_p95` rises from a ~0.1 s baseline to seconds.\n- shop-api logs WARNING `Slow payment gateway response: <n> ms (threshold 1000 ms)`;\n  slow requests are also logged as `POST /orders -> 201 in <n> ms` at WARNING.\n- `error_rate` usually stays low: requests are slow but succeed. If latency\n  exceeds the 5 s client timeout you also see `Payment gateway request timed out`\n  and 504 responses.\n- Traces: in `slowest_traces` the child span `payment.authorize` (and the httpx\n  `POST` client span) accounts for most (>80%) of the request duration.\n- Database metrics are normal: `db_pool_utilization` low, `shop_db_up` = 1.",
+      "path": "knowledge_base/runbooks/RB-003-payment-gateway-latency.md",
+      "score": 0.729,
+      "doc_type": "runbook",
+      "components": "payment-gateway,shop-api",
+      "failure_modes": "downstream_dependency_latency",
+      "filtered": true,
+      "citation": "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Symptoms (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+      "excerpt": "Slow checkout caused by payment gateway latency \u2014 Symptoms\n- `latency_p95` rises (often 2\u20134 s) and `latency_p95_by_route` shows the increase\n  only on `/orders` (POST); `/products` routes stay fast.\n- `payment_gateway_latency_p95` rises from a ~0.1 s baseline to seconds.\n- shop-api logs WARNING `Slow payment gateway response: <n> ms (threshold 1000 ms)`;\n  slow requests are also logged as `POST /orders -> 201 in <n> ms` at WARNING.\n- `error_rate` usually stays low: requests are slow but succeed.",
+      "query_components": [
+        "shop-api"
+      ],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-003::remediation::0",
+      "doc_id": "RB-003",
+      "title": "Slow checkout caused by payment gateway latency",
+      "section": "Remediation",
+      "text": "Slow checkout caused by payment gateway latency \u2014 Remediation\n1. Communicate: checkout is slow, browsing is unaffected.\n2. Contact the payment provider and open a ticket with trace ids and timings.\n3. Keep the client timeout bounded (`payment.timeout_seconds`, default 5 s); do\n   not raise it \u2014 that ties up request threads longer.\n4. If the provider offers a secondary region/endpoint, fail over via a config\n   deployment (requires approval).\n5. Consider enabling queued (asynchronous) authorization for low-risk orders.",
+      "path": "knowledge_base/runbooks/RB-003-payment-gateway-latency.md",
+      "score": 0.7437,
+      "doc_type": "runbook",
+      "components": "payment-gateway,shop-api",
+      "failure_modes": "downstream_dependency_latency",
+      "filtered": true,
+      "citation": "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Remediation (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+      "excerpt": "Slow checkout caused by payment gateway latency \u2014 Remediation\n1. Communicate: checkout is slow, browsing is unaffected.\n2. Contact the payment provider and open a ticket with trace ids and timings.\n3. Keep the client timeout bounded (`payment.timeout_seconds`, default 5 s); do\n   not raise it \u2014 that ties up request threads longer.\n4. If the provider offers a secondary region/endpoint, fail over via a config\n   deployment (requires approval).\n5. Consider enabling queued (asynchronous) authorizati",
+      "query_components": [
+        "shop-api"
+      ],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-008::decision_tree::0",
+      "doc_id": "RB-008",
+      "title": "Triage for elevated shop-api latency",
+      "section": "Decision tree",
+      "text": "Triage for elevated shop-api latency \u2014 Decision tree\n1. **Which routes are slow?** Query `latency_p95_by_route`.\n   - Only `/orders` (POST) \u2192 checkout dependencies. Continue with step 2.\n   - All routes \u2192 shared resource (database pool, CPU). Go to step 3.\n2. **Checkout only** \u2014 open `get_error_traces` \u2192 `slowest_traces`:\n   - `payment.authorize` dominates the child breakdown \u2192 payment gateway latency\n     (RB-003). Confirm with `payment_gateway_latency_p95`.\n   - SQL / `connect` spans dominate \u2192 database (step 3).\n3. **All routes** \u2014\n   - Durations cluster at ~3 s and requests fail with 503 \u2192 the 3 s pool timeout;\n     the pool is exhausted (RB-002).\n   - Slow but successful SQL spans, sessions waiting on locks \u2192 RB-009.\n   - High CPU / memory on the host \u2192 RB-010.",
+      "path": "knowledge_base/runbooks/RB-008-high-latency-triage.md",
+      "score": 0.6033,
+      "doc_type": "runbook",
+      "components": "shop-api,payment-gateway,database",
+      "failure_modes": "downstream_dependency_latency,database_connection_pool_exhaustion,resource_saturation",
+      "filtered": true,
+      "citation": "[RB-008] Triage for elevated shop-api latency \u00a7 Decision tree (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+      "excerpt": "Triage for elevated shop-api latency \u2014 Decision tree\n1. **Which routes are slow?** Query `latency_p95_by_route`.\n   - Only `/orders` (POST) \u2192 checkout dependencies. Continue with step 2.\n   - All routes \u2192 shared resource (database pool, CPU). Go to step 3.\n2. **Checkout only** \u2014 open `get_error_traces` \u2192 `slowest_traces`:\n   - `payment.authorize` dominates the child breakdown \u2192 payment gateway latency\n     (RB-003). Confirm with `payment_gateway_latency_p95`.\n   - SQL / `connect` spans dominate ",
+      "query_components": [
+        "shop-api"
+      ],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-008::trigger::0",
+      "doc_id": "RB-008",
+      "title": "Triage for elevated shop-api latency",
+      "section": "Trigger",
+      "text": "Triage for elevated shop-api latency \u2014 Trigger\n`ShopHighLatencyP95` (p95 above 1 s for 30 s).",
+      "path": "knowledge_base/runbooks/RB-008-high-latency-triage.md",
+      "score": 0.5711,
+      "doc_type": "runbook",
+      "components": "shop-api,payment-gateway,database",
+      "failure_modes": "downstream_dependency_latency,database_connection_pool_exhaustion,resource_saturation",
+      "filtered": true,
+      "citation": "[RB-008] Triage for elevated shop-api latency \u00a7 Trigger (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+      "excerpt": "Triage for elevated shop-api latency \u2014 Trigger\n`ShopHighLatencyP95` (p95 above 1 s for 30 s).",
+      "query_components": [
+        "shop-api"
+      ],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-007::step_1_which_status_codes_and_routes::0",
+      "doc_id": "RB-007",
+      "title": "Triage for elevated shop-api error rate",
+      "section": "Step 1 \u2014 which status codes and routes?",
+      "text": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+      "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+      "score": 0.5234,
+      "doc_type": "runbook",
+      "components": "shop-api",
+      "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+      "filtered": true,
+      "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+      "excerpt": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+      "query_components": [
+        "shop-api"
+      ],
+      "agent": "runbook_agent"
+    }
+  ],
+  "steps": [
+    {
+      "t": 1797102575.9322696,
+      "agent": "log_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797102575.9322999,
+      "agent": "metrics_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797102576.0026376,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_database_status ok",
+      "tool": "get_database_status",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102576.1364512,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_error_traces ok",
+      "tool": "get_error_traces",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102576.1379676,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_application_logs ok",
+      "tool": "get_application_logs",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102576.3479722,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_service_health ok",
+      "tool": "get_service_health",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102576.4471898,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "query_metrics ok",
+      "tool": "query_metrics",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102733.3075342,
+      "agent": "log_agent",
+      "status": "completed",
+      "detail": "There are frequent slow payment gateway responses, which are causing warnings and impacting the performance of the shop-api service. The slowest response observed was 2947.27 ms, which is well above t"
+    },
+    {
+      "t": 1797102774.3135169,
+      "agent": "metrics_agent",
+      "status": "completed",
+      "detail": "Shop API request rate and payment gateway latency have dropped significantly, indicating potential issues with the API or payment gateway. Database pool utilization is also increasing, which could ind"
+    },
+    {
+      "t": 1797102774.3144503,
+      "agent": "runbook_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797102783.916485,
+      "agent": "runbook_agent",
+      "status": "completed",
+      "detail": "5 chunks, 1 procedures",
+      "citations": [
+        "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Symptoms (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+        "[RB-003] Slow checkout caused by payment gateway latency \u00a7 Remediation (knowledge_base/runbooks/RB-003-payment-gateway-latency.md)",
+        "[RB-008] Triage for elevated shop-api latency \u00a7 Decision tree (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+        "[RB-008] Triage for elevated shop-api latency \u00a7 Trigger (knowledge_base/runbooks/RB-008-high-latency-triage.md)",
+        "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)"
+      ]
+    },
+    {
+      "t": 1797102783.9170766,
+      "agent": "root_cause_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797102783.9222178,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "get_deployment_history ok",
+      "tool": "get_deployment_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102783.9252653,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "search_incident_history ok",
+      "tool": "search_incident_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102914.079399,
+      "agent": "root_cause_agent",
+      "status": "completed",
+      "detail": "downstream_dependency_latency (confidence 0.70)"
+    }
+  ],
+  "llm_calls": [
+    {
+      "agent": "log_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 2087,
+      "completion_tokens": 2,
+      "duration_s": 28.29,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 1320,
+      "completion_tokens": 34,
+      "duration_s": 47.88,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "log_agent",
+      "purpose": "findings",
+      "prompt_tokens": 1824,
+      "completion_tokens": 591,
+      "duration_s": 128.87,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "findings",
+      "prompt_tokens": 1139,
+      "completion_tokens": 929,
+      "duration_s": 149.98,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "runbook_agent",
+      "purpose": "query_planning",
+      "prompt_tokens": 338,
+      "completion_tokens": 67,
+      "duration_s": 9.4,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "root_cause_agent",
+      "purpose": "root_cause_report",
+      "prompt_tokens": 2845,
+      "completion_tokens": 879,
+      "duration_s": 130.15,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    }
+  ],
+  "usage": {
+    "llm_calls": 6,
+    "failed_llm_calls": 0,
+    "prompt_tokens": 9553,
+    "completion_tokens": 2502,
+    "total_tokens": 12055,
+    "llm_time_s": 494.57,
+    "cost_usd": 0.0
+  },
+  "errors": []
+}
