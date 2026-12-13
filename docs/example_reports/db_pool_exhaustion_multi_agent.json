@@ -1,0 +1,694 @@
+{
+  "investigation_id": "inv-d909c33bea",
+  "config": "multi_agent",
+  "config_label": "3. Multi-agent + RAG + MCP",
+  "provider": "ollama",
+  "model": "qwen2.5-3b-instruct",
+  "mcp_server": "incidentlens-observability",
+  "window_start": "2026-12-12T18:43:35.515Z",
+  "window_end": "2026-12-12T18:45:39.751Z",
+  "trigger": "On-call engineer requested an investigation of the shop platform for this time window.",
+  "started_at": 1797101617.2921584,
+  "duration_s": 407.25,
+  "status": "completed",
+  "degraded_agents": [],
+  "report": {
+    "incident_detected": true,
+    "severity": "SEV2",
+    "root_cause_category": "database_connection_pool_exhaustion",
+    "root_cause_summary": "The application's DB connection pool is exhausted (pool timeouts) while PostgreSQL itself is reachable. The root cause is a leaky code path that is not properly closed, leading to a pool exhaustion.",
+    "affected_components": [
+      "shop-api",
+      "order-worker"
+    ],
+    "confidence": 0.95,
+    "evidence": [
+      {
+        "source": "logs",
+        "finding": "592 database connection timeouts",
+        "quote": "QueuePool limit of size 5 overflow 5 reached, connection timed out, timeout 3.00 (2026-12-12T18:44:29.629Z T-70s shop-api connect) (2026-12-12T18:45:38.407Z T-0s shop-api connect) (2026-12-12T18:45:39"
+      },
+      {
+        "source": "logs",
+        "finding": "HTTP 503 errors for GET /products",
+        "quote": "GET /products -> 503 in 3006 ms (2026-12-12T18:44:29.743Z T-70s shop-api GET /products) (2026-12-12T18:45:36.743Z T-0s shop-api GET /products)"
+      },
+      {
+        "source": "logs",
+        "finding": "HTTP 503 errors for POST /orders",
+        "quote": "POST /orders -> 503 in 3004 ms (2026-12-12T18:44:29.624Z T-70s shop-api POST /orders) (2026-12-12T18:45:36.718Z T-0s shop-api POST /orders)"
+      },
+      {
+        "source": "metrics",
+        "finding": "Error rate increased from 0.0 to 0.8791, first anomalous at T-54s.",
+        "quote": "error_rate: recent 0.8791, max 0.9831, last 0.9831 at T-4s, first anomalous T-54s\nerror_rate: baseline 0.0 -> recent 0.8791, max 0.9831, last 0.9831 at T-4s, first anomalous T-54s\nerror_rate: ratio: 0"
+      },
+      {
+        "source": "metrics",
+        "finding": "Database pool utilization reached 1.0, first anomalous at T-64s.",
+        "quote": "db_pool_utilization: recent 1.0, max 1.0, last 1.0 at T-4s, first anomalous T-64s\npool utilization: recent 1.0, max 1.0, last 1.0 at T-4s, first anomalous T-64s\npool utilization: ratio: 1.0"
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "category": "database_unavailable",
+        "explanation": "The PostgreSQL server is down or refusing connections.",
+        "why_less_likely": "No direct evidence of PostgreSQL unavailability."
+      },
+      {
+        "category": "database_connection_pool_exhaustion",
+        "explanation": "The application's DB connection pool is exhausted (pool timeouts) while PostgreSQL itself is reachable.",
+        "why_less_likely": "No direct evidence of PostgreSQL unavailability."
+      }
+    ],
+    "remediation_steps": [
+      {
+        "action": "Restart shop-api",
+        "rationale": "Immediate mitigation: restart shop-api (`python -m incidentlens.environment.services restart shop-api`) \u2014 this closes leaked connections and restores capacity.",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-002"
+      },
+      {
+        "action": "Roll back or disable the change that introduced the leaking path",
+        "rationale": "Roll back or disable the change that introduced the leaking path.",
+        "risk": "medium",
+        "requires_approval": true,
+        "runbook_citation": "RB-002"
+      },
+      {
+        "action": "Terminate leaked sessions from PostgreSQL",
+        "rationale": "Terminate leaked sessions from PostgreSQL: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='shop-api' AND state='idle in transaction' AND now()-xact_start > interval '60",
+        "risk": "high",
+        "requires_approval": true,
+        "runbook_citation": "RB-002"
+      }
+    ],
+    "uncertainty": "testing for the exact leaking code path is difficult, but the symptoms strongly indicate a pool exhaustion issue.",
+    "timeline": [
+      {
+        "time": "T-70s",
+        "event": "592 database connection timeouts"
+      },
+      {
+        "time": "T-54s",
+        "event": "Error rate increased from 0.0 to 0.8791"
+      },
+      {
+        "time": "T-64s",
+        "event": "Database pool utilization reached 1.0"
+      }
+    ]
+  },
+  "agent_findings": {
+    "log_findings": {
+      "summary": "A significant number of database connection timeouts and HTTP 503 errors are observed, indicating a potential issue with the database connection pool or a bottleneck in the application's handling of requests. The root cause needs further investigation to determine if it's related to the database, an",
+      "incident_signals_present": true,
+      "evidence": [
+        {
+          "source": "logs",
+          "finding": "592 database connection timeouts",
+          "quote": "QueuePool limit of size 5 overflow 5 reached, connection timed out, timeout 3.00 (2026-12-12T18:44:29.629Z T-70s shop-api connect) (2026-12-12T18:45:38.407Z T-0s shop-api connect) (2026-12-12T18:45:39"
+        },
+        {
+          "source": "logs",
+          "finding": "HTTP 503 errors for GET /products",
+          "quote": "GET /products -> 503 in 3006 ms (2026-12-12T18:44:29.743Z T-70s shop-api GET /products) (2026-12-12T18:45:36.743Z T-0s shop-api GET /products)"
+        },
+        {
+          "source": "logs",
+          "finding": "HTTP 503 errors for POST /orders",
+          "quote": "POST /orders -> 503 in 3004 ms (2026-12-12T18:44:29.624Z T-70s shop-api POST /orders) (2026-12-12T18:45:36.718Z T-0s shop-api POST /orders)"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "order-worker"
+      ],
+      "anomalies": [
+        {
+          "service": "shop-api",
+          "level": "ERROR",
+          "pattern": "Timed out acquiring database connection during connect",
+          "count": 592,
+          "first_seen": "2026-12-12T18:44:29.629Z"
+        },
+        {
+          "service": "shop-api",
+          "level": "ERROR",
+          "pattern": "GET /products -> <n> in <n> ms",
+          "count": 275,
+          "first_seen": "2026-12-12T18:44:29.743Z"
+        },
+        {
+          "service": "shop-api",
+          "level": "ERROR",
+          "pattern": "POST /orders -> 503 in <n> ms",
+          "count": 126,
+          "first_seen": "2026-12-12T18:44:29.624Z"
+        }
+      ]
+    },
+    "metric_findings": {
+      "summary": "Anomalous metrics indicate a potential issue with the database health check and utilization, leading to increased error rates. The database is healthy but with high utilization, and shop-api is experiencing a critical alert due to its database health check failing. Further investigation is needed to",
+      "incident_signals_present": true,
+      "database_status": "Database is healthy with 11 connections out of 60, all idle. Long running transactions are present.",
+      "service_health": "order-worker is up, shop-api is up but has an active alert for database health check failing.",
+      "evidence": [
+        {
+          "source": "metrics",
+          "finding": "Error rate increased from 0.0 to 0.8791, first anomalous at T-54s.",
+          "quote": "error_rate: recent 0.8791, max 0.9831, last 0.9831 at T-4s, first anomalous T-54s\nerror_rate: baseline 0.0 -> recent 0.8791, max 0.9831, last 0.9831 at T-4s, first anomalous T-54s\nerror_rate: ratio: 0"
+        },
+        {
+          "source": "metrics",
+          "finding": "Database pool utilization reached 1.0, first anomalous at T-64s.",
+          "quote": "db_pool_utilization: recent 1.0, max 1.0, last 1.0 at T-4s, first anomalous T-64s\npool utilization: recent 1.0, max 1.0, last 1.0 at T-4s, first anomalous T-64s\npool utilization: ratio: 1.0"
+        },
+        {
+          "source": "metrics",
+          "finding": "Database health check became unhealthy at T-4s.",
+          "quote": "db_health_check_up: recent 0.0, max 1.0, last 0.0 at T-4s, first anomalous T-54s\nhealth check: first anomalous T-54s\nhealth check: unhealthy"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "database"
+      ],
+      "anomalies": [
+        {
+          "metric": "error_rate",
+          "baseline": "0.0",
+          "current": "0.8791",
+          "first_anomalous_at": "T-54s"
+        },
+        {
+          "metric": "db_pool_utilization",
+          "baseline": "1.0",
+          "current": "1.0",
+          "first_anomalous_at": "T-64s"
+        },
+        {
+          "metric": "db_health_check_up",
+          "baseline": "0.0",
+          "current": "0.0",
+          "first_anomalous_at": "T-4s"
+        }
+      ]
+    },
+    "runbook_findings": {
+      "queries": [
+        "Timed out acquiring database connection during list_products sqlalchemy.exc.TimeoutError; GET /products -> <n> in <n> ms; Timed out acquiring database connection during get_product sqlalchemy.exc.TimeoutError",
+        "database connection pool timeout AND HTTP 503 errors",
+        "database health check failure AND shop-api"
+      ],
+      "components_filter": [],
+      "documents": [
+        {
+          "chunk_id": "RB-002::symptoms::0",
+          "doc_id": "RB-002",
+          "title": "Database connection pool exhaustion in shop-api",
+          "section": "Symptoms",
+          "text": "Database connection pool exhaustion in shop-api \u2014 Symptoms\n- shop-api logs `Timed out acquiring database connection during <operation>` with\n  `sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 5 reached,\n  connection timed out, timeout 3.00`.\n- `db_pool_checked_out` sits at 10 and `db_pool_utilization` is 1.0.\n- Failing requests take ~3 s (the pool timeout), so `latency_p95` rises to ~3 s\n  **and** `error_rate` rises at the same time (503 `database busy`).\n- `shop_db_up` may drop to 0 because the health check also cannot get a pooled\n  connection \u2014 but `get_database_status` shows PostgreSQL **reachable**.\n- `get_database_status` shows many `shop-api` sessions in state\n  `idle in transaction` with a growing `oldest_transaction_age_s`; these are\n  connections held open by application code that never committed/closed.\n- order-worker is unaffected (it has its own pool).",
+          "path": "knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md",
+          "score": 0.6328,
+          "doc_type": "runbook",
+          "components": "shop-api,database",
+          "failure_modes": "database_connection_pool_exhaustion",
+          "filtered": false,
+          "citation": "[RB-002] Database connection pool exhaustion in shop-api \u00a7 Symptoms (knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md)",
+          "excerpt": "Database connection pool exhaustion in shop-api \u2014 Symptoms\n- shop-api logs `Timed out acquiring database connection during <operation>` with\n  `sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 5 reached,\n  connection timed out, timeout 3.00`.\n- `db_pool_checked_out` sits at 10 and `db_pool_utilization` is 1.0.\n- Failing requests take ~3 s (the pool timeout), so `latency_p95` rises to ~3 s\n  **and** `error_rate` rises at the same time (503 `database busy`).\n- `shop_db_up` may drop ",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "REF-003::error_signatures_at_a_glance::0",
+          "doc_id": "REF-003",
+          "title": "Technical notes \u2014 SQLAlchemy connection pooling",
+          "section": "Error signatures at a glance",
+          "text": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Error signatures at a glance\n| Error | Meaning |\n|---|---|\n| `TimeoutError: QueuePool limit \u2026 reached` | pool exhausted, DB may be fine |\n| `OperationalError: \u2026 Connection refused` | DB not listening |\n| `OperationalError: \u2026 password authentication failed` | credentials/config |\n| `OperationalError: \u2026 timeout expired` | network or overloaded DB |",
+          "path": "knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md",
+          "score": 0.694,
+          "doc_type": "reference",
+          "components": "shop-api,database",
+          "failure_modes": "database_connection_pool_exhaustion,database_unavailable",
+          "filtered": false,
+          "citation": "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Error signatures at a glance (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+          "excerpt": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Error signatures at a glance\n| Error | Meaning |\n|---|---|\n| `TimeoutError: QueuePool limit \u2026 reached` | pool exhausted, DB may be fine |\n| `OperationalError: \u2026 Connection refused` | DB not listening |\n| `OperationalError: \u2026 password authentication failed` | credentials/config |\n| `OperationalError: \u2026 timeout expired` | network or overloaded DB |",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-001::symptoms::0",
+          "doc_id": "RB-001",
+          "title": "PostgreSQL unavailable (shop database down)",
+          "section": "Symptoms",
+          "text": "PostgreSQL unavailable (shop database down) \u2014 Symptoms\n- `shop_db_up` drops to 0 and the alert `ShopDatabaseHealthCheckFailing` fires.\n- `error_rate` jumps sharply (often above 0.9) on every route that touches the\n  database; responses are `503 database unavailable` and fail fast (low latency).\n- shop-api logs: `Database error during list_products` / `get_product` /\n  `create_order` with `sqlalchemy.exc.OperationalError` and the libpq message\n  `connection to server at \"127.0.0.1\", port 5432 failed: Connection refused`.\n- shop-api logs `Database health check failed: OperationalError` every 5 seconds.\n- order-worker logs `Failed to poll order queue: OperationalError` with backoff,\n  but the worker process stays up (its metrics target remains `up`).\n- Traces show error spans named `connect` with `OperationalError`.",
+          "path": "knowledge_base/runbooks/RB-001-postgres-unavailable.md",
+          "score": 0.6552,
+          "doc_type": "runbook",
+          "components": "database,shop-api,order-worker",
+          "failure_modes": "database_unavailable",
+          "filtered": false,
+          "citation": "[RB-001] PostgreSQL unavailable (shop database down) \u00a7 Symptoms (knowledge_base/runbooks/RB-001-postgres-unavailable.md)",
+          "excerpt": "PostgreSQL unavailable (shop database down) \u2014 Symptoms\n- `shop_db_up` drops to 0 and the alert `ShopDatabaseHealthCheckFailing` fires.\n- `error_rate` jumps sharply (often above 0.9) on every route that touches the\n  database; responses are `503 database unavailable` and fail fast (low latency).\n- shop-api logs: `Database error during list_products` / `get_product` /\n  `create_order` with `sqlalchemy.exc.OperationalError` and the libpq message\n  `connection to server at \"127.0.0.1\", port 5432 fai",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "REF-003::disconnect_handling::0",
+          "doc_id": "REF-003",
+          "title": "Technical notes \u2014 SQLAlchemy connection pooling",
+          "section": "Disconnect handling",
+          "text": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Disconnect handling\n- `pool_pre_ping=True` tests a connection with a lightweight ping on checkout and\n  transparently replaces dead connections, e.g. after a database restart.\n- If the database is down, checkout raises `OperationalError` immediately\n  (connection refused) \u2014 not `TimeoutError`.",
+          "path": "knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md",
+          "score": 0.6487,
+          "doc_type": "reference",
+          "components": "shop-api,database",
+          "failure_modes": "database_connection_pool_exhaustion,database_unavailable",
+          "filtered": false,
+          "citation": "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Disconnect handling (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+          "excerpt": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Disconnect handling\n- `pool_pre_ping=True` tests a connection with a lightweight ping on checkout and\n  transparently replaces dead connections, e.g. after a database restart.\n- If the database is down, checkout raises `OperationalError` immediately\n  (connection refused) \u2014 not `TimeoutError`.",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-007::step_1_which_status_codes_and_routes::0",
+          "doc_id": "RB-007",
+          "title": "Triage for elevated shop-api error rate",
+          "section": "Step 1 \u2014 which status codes and routes?",
+          "text": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+          "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+          "score": 0.6046,
+          "doc_type": "runbook",
+          "components": "shop-api",
+          "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+          "filtered": false,
+          "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+          "excerpt": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+          "query_components": [],
+          "agent": "runbook_agent"
+        }
+      ],
+      "procedures": [
+        {
+          "runbook": "RB-002",
+          "title": "Database connection pool exhaustion in shop-api",
+          "citation": "[RB-002] Database connection pool exhaustion in shop-api \u00a7 Symptoms (knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md)",
+          "steps": [
+            "Immediate mitigation: restart shop-api (`python -m incidentlens.environment.services restart shop-api`) \u2014 this closes leaked connections and restores capacity. Expect the problem to return if the leaking code path is still active.",
+            "Roll back or disable the change that introduced the leaking path.",
+            "Optionally terminate leaked sessions from PostgreSQL: `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='shop-api' AND state='idle in transaction' AND now()-xact_start > interval '60 seconds';` (requires approval \u2014 it kills sessions).",
+            "Long-term: always use context managers (`with engine.connect()`), set `idle_in_transaction_session_timeout` in PostgreSQL, and alert on `db_pool_utilization > 0.8`."
+          ]
+        },
+        {
+          "runbook": "RB-001",
+          "title": "PostgreSQL unavailable (shop database down)",
+          "citation": "[RB-001] PostgreSQL unavailable (shop database down) \u00a7 Symptoms (knowledge_base/runbooks/RB-001-postgres-unavailable.md)",
+          "steps": [
+            "Start the database: `docker compose start postgres` (or restart the managed instance). Wait until `pg_isready -h 127.0.0.1 -U shop` reports *accepting connections*.",
+            "The API pool uses `pool_pre_ping=True`, so stale connections are replaced automatically; restarting shop-api is not normally required.",
+            "Confirm recovery: `shop_db_up` returns to 1, `error_rate` falls to baseline and shop-api logs `Database connectivity restored`.",
+            "The order-worker resumes polling by itself; watch `orders_pending` drain.",
+            "If the database crashed (OOM, disk full), fix the underlying resource issue before restarting, otherwise it will fail again."
+          ]
+        }
+      ]
+    }
+  },
+  "tool_calls": [
+    {
+      "agent": "metrics_agent",
+      "tool": "get_database_status",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 54.3,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2170,
+      "started_at": 1797101617.8929915,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_error_traces",
+      "arguments": {
+        "limit": 5
+      },
+      "ok": true,
+      "duration_ms": 226.1,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 3250,
+      "started_at": 1797101618.0648775,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_application_logs",
+      "arguments": {
+        "min_level": "WARNING",
+        "limit": 6
+      },
+      "ok": true,
+      "duration_ms": 242.0,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 5058,
+      "started_at": 1797101618.0805004,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "get_service_health",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 434.5,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 871,
+      "started_at": 1797101618.2729542,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "query_metrics",
+      "arguments": {
+        "metric": "overview"
+      },
+      "ok": true,
+      "duration_ms": 561.2,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2155,
+      "started_at": 1797101618.399707,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "get_deployment_history",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 7.3,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2114,
+      "started_at": 1797101855.2643988,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "search_incident_history",
+      "arguments": {
+        "query": "Timed out acquiring database connection during connect GET /products -> <n> in <n> ms",
+        "limit": 3
+      },
+      "ok": true,
+      "duration_ms": 5.1,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 125,
+      "started_at": 1797101855.2697272,
+      "llm_selected": false
+    }
+  ],
+  "rag_documents": [
+    {
+      "chunk_id": "RB-002::symptoms::0",
+      "doc_id": "RB-002",
+      "title": "Database connection pool exhaustion in shop-api",
+      "section": "Symptoms",
+      "text": "Database connection pool exhaustion in shop-api \u2014 Symptoms\n- shop-api logs `Timed out acquiring database connection during <operation>` with\n  `sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 5 reached,\n  connection timed out, timeout 3.00`.\n- `db_pool_checked_out` sits at 10 and `db_pool_utilization` is 1.0.\n- Failing requests take ~3 s (the pool timeout), so `latency_p95` rises to ~3 s\n  **and** `error_rate` rises at the same time (503 `database busy`).\n- `shop_db_up` may drop to 0 because the health check also cannot get a pooled\n  connection \u2014 but `get_database_status` shows PostgreSQL **reachable**.\n- `get_database_status` shows many `shop-api` sessions in state\n  `idle in transaction` with a growing `oldest_transaction_age_s`; these are\n  connections held open by application code that never committed/closed.\n- order-worker is unaffected (it has its own pool).",
+      "path": "knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md",
+      "score": 0.6328,
+      "doc_type": "runbook",
+      "components": "shop-api,database",
+      "failure_modes": "database_connection_pool_exhaustion",
+      "filtered": false,
+      "citation": "[RB-002] Database connection pool exhaustion in shop-api \u00a7 Symptoms (knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md)",
+      "excerpt": "Database connection pool exhaustion in shop-api \u2014 Symptoms\n- shop-api logs `Timed out acquiring database connection during <operation>` with\n  `sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 5 reached,\n  connection timed out, timeout 3.00`.\n- `db_pool_checked_out` sits at 10 and `db_pool_utilization` is 1.0.\n- Failing requests take ~3 s (the pool timeout), so `latency_p95` rises to ~3 s\n  **and** `error_rate` rises at the same time (503 `database busy`).\n- `shop_db_up` may drop ",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "REF-003::error_signatures_at_a_glance::0",
+      "doc_id": "REF-003",
+      "title": "Technical notes \u2014 SQLAlchemy connection pooling",
+      "section": "Error signatures at a glance",
+      "text": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Error signatures at a glance\n| Error | Meaning |\n|---|---|\n| `TimeoutError: QueuePool limit \u2026 reached` | pool exhausted, DB may be fine |\n| `OperationalError: \u2026 Connection refused` | DB not listening |\n| `OperationalError: \u2026 password authentication failed` | credentials/config |\n| `OperationalError: \u2026 timeout expired` | network or overloaded DB |",
+      "path": "knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md",
+      "score": 0.694,
+      "doc_type": "reference",
+      "components": "shop-api,database",
+      "failure_modes": "database_connection_pool_exhaustion,database_unavailable",
+      "filtered": false,
+      "citation": "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Error signatures at a glance (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+      "excerpt": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Error signatures at a glance\n| Error | Meaning |\n|---|---|\n| `TimeoutError: QueuePool limit \u2026 reached` | pool exhausted, DB may be fine |\n| `OperationalError: \u2026 Connection refused` | DB not listening |\n| `OperationalError: \u2026 password authentication failed` | credentials/config |\n| `OperationalError: \u2026 timeout expired` | network or overloaded DB |",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-001::symptoms::0",
+      "doc_id": "RB-001",
+      "title": "PostgreSQL unavailable (shop database down)",
+      "section": "Symptoms",
+      "text": "PostgreSQL unavailable (shop database down) \u2014 Symptoms\n- `shop_db_up` drops to 0 and the alert `ShopDatabaseHealthCheckFailing` fires.\n- `error_rate` jumps sharply (often above 0.9) on every route that touches the\n  database; responses are `503 database unavailable` and fail fast (low latency).\n- shop-api logs: `Database error during list_products` / `get_product` /\n  `create_order` with `sqlalchemy.exc.OperationalError` and the libpq message\n  `connection to server at \"127.0.0.1\", port 5432 failed: Connection refused`.\n- shop-api logs `Database health check failed: OperationalError` every 5 seconds.\n- order-worker logs `Failed to poll order queue: OperationalError` with backoff,\n  but the worker process stays up (its metrics target remains `up`).\n- Traces show error spans named `connect` with `OperationalError`.",
+      "path": "knowledge_base/runbooks/RB-001-postgres-unavailable.md",
+      "score": 0.6552,
+      "doc_type": "runbook",
+      "components": "database,shop-api,order-worker",
+      "failure_modes": "database_unavailable",
+      "filtered": false,
+      "citation": "[RB-001] PostgreSQL unavailable (shop database down) \u00a7 Symptoms (knowledge_base/runbooks/RB-001-postgres-unavailable.md)",
+      "excerpt": "PostgreSQL unavailable (shop database down) \u2014 Symptoms\n- `shop_db_up` drops to 0 and the alert `ShopDatabaseHealthCheckFailing` fires.\n- `error_rate` jumps sharply (often above 0.9) on every route that touches the\n  database; responses are `503 database unavailable` and fail fast (low latency).\n- shop-api logs: `Database error during list_products` / `get_product` /\n  `create_order` with `sqlalchemy.exc.OperationalError` and the libpq message\n  `connection to server at \"127.0.0.1\", port 5432 fai",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "REF-003::disconnect_handling::0",
+      "doc_id": "REF-003",
+      "title": "Technical notes \u2014 SQLAlchemy connection pooling",
+      "section": "Disconnect handling",
+      "text": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Disconnect handling\n- `pool_pre_ping=True` tests a connection with a lightweight ping on checkout and\n  transparently replaces dead connections, e.g. after a database restart.\n- If the database is down, checkout raises `OperationalError` immediately\n  (connection refused) \u2014 not `TimeoutError`.",
+      "path": "knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md",
+      "score": 0.6487,
+      "doc_type": "reference",
+      "components": "shop-api,database",
+      "failure_modes": "database_connection_pool_exhaustion,database_unavailable",
+      "filtered": false,
+      "citation": "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Disconnect handling (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+      "excerpt": "Technical notes \u2014 SQLAlchemy connection pooling \u2014 Disconnect handling\n- `pool_pre_ping=True` tests a connection with a lightweight ping on checkout and\n  transparently replaces dead connections, e.g. after a database restart.\n- If the database is down, checkout raises `OperationalError` immediately\n  (connection refused) \u2014 not `TimeoutError`.",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-007::step_1_which_status_codes_and_routes::0",
+      "doc_id": "RB-007",
+      "title": "Triage for elevated shop-api error rate",
+      "section": "Step 1 \u2014 which status codes and routes?",
+      "text": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+      "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+      "score": 0.6046,
+      "doc_type": "runbook",
+      "components": "shop-api",
+      "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+      "filtered": false,
+      "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+      "excerpt": "Triage for elevated shop-api error rate \u2014 Step 1 \u2014 which status codes and routes?\nQuery `errors_by_route` (`query_metrics`).\n- **503 on all DB-backed routes** \u2192 database layer. Go to step 2.\n- **500 only on `POST /orders`** \u2192 checkout code path; usually a configuration or\n  code defect. Check recent deployments (RB-005 / RB-006).\n- **502/504 on `POST /orders`** \u2192 payment gateway errors/timeouts (RB-003).",
+      "query_components": [],
+      "agent": "runbook_agent"
+    }
+  ],
+  "steps": [
+    {
+      "t": 1797101617.8382988,
+      "agent": "log_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797101617.8383386,
+      "agent": "metrics_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797101617.8931587,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_database_status ok",
+      "tool": "get_database_status",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101618.0652494,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_error_traces ok",
+      "tool": "get_error_traces",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101618.0807114,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_application_logs ok",
+      "tool": "get_application_logs",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101618.2730088,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_service_health ok",
+      "tool": "get_service_health",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101618.3998525,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "query_metrics ok",
+      "tool": "query_metrics",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101839.2142642,
+      "agent": "metrics_agent",
+      "status": "completed",
+      "detail": "Anomalous metrics indicate a potential issue with the database health check and utilization, leading to increased error rates. The database is healthy but with high utilization, and shop-api is experi"
+    },
+    {
+      "t": 1797101844.0226634,
+      "agent": "log_agent",
+      "status": "completed",
+      "detail": "A significant number of database connection timeouts and HTTP 503 errors are observed, indicating a potential issue with the database connection pool or a bottleneck in the application's handling of r"
+    },
+    {
+      "t": 1797101844.02359,
+      "agent": "runbook_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797101855.2560244,
+      "agent": "runbook_agent",
+      "status": "completed",
+      "detail": "5 chunks, 2 procedures",
+      "citations": [
+        "[RB-002] Database connection pool exhaustion in shop-api \u00a7 Symptoms (knowledge_base/runbooks/RB-002-db-connection-pool-exhaustion.md)",
+        "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Error signatures at a glance (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+        "[RB-001] PostgreSQL unavailable (shop database down) \u00a7 Symptoms (knowledge_base/runbooks/RB-001-postgres-unavailable.md)",
+        "[REF-003] Technical notes \u2014 SQLAlchemy connection pooling \u00a7 Disconnect handling (knowledge_base/reference/REF-003-sqlalchemy-pooling-notes.md)",
+        "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 1 \u2014 which status codes and routes? (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)"
+      ]
+    },
+    {
+      "t": 1797101855.2569132,
+      "agent": "root_cause_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797101855.2645824,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "get_deployment_history ok",
+      "tool": "get_deployment_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797101855.2697546,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "search_incident_history ok",
+      "tool": "search_incident_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797102024.2476802,
+      "agent": "root_cause_agent",
+      "status": "completed",
+      "detail": "database_connection_pool_exhaustion (confidence 0.95)"
+    }
+  ],
+  "llm_calls": [
+    {
+      "agent": "log_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 2686,
+      "completion_tokens": 2,
+      "duration_s": 40.11,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 1753,
+      "completion_tokens": 30,
+      "duration_s": 67.38,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "findings",
+      "prompt_tokens": 1568,
+      "completion_tokens": 663,
+      "duration_s": 153.43,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "log_agent",
+      "purpose": "findings",
+      "prompt_tokens": 2423,
+      "completion_tokens": 725,
+      "duration_s": 185.83,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "runbook_agent",
+      "purpose": "query_planning",
+      "prompt_tokens": 267,
+      "completion_tokens": 71,
+      "duration_s": 11.0,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "root_cause_agent",
+      "purpose": "root_cause_report",
+      "prompt_tokens": 2705,
+      "completion_tokens": 1121,
+      "duration_s": 168.98,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    }
+  ],
+  "usage": {
+    "llm_calls": 6,
+    "failed_llm_calls": 0,
+    "prompt_tokens": 11402,
+    "completion_tokens": 2612,
+    "total_tokens": 14014,
+    "llm_time_s": 626.73,
+    "cost_usd": 0.0
+  },
+  "errors": []
+}

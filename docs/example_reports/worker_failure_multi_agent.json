@@ -1,0 +1,682 @@
+{
+  "investigation_id": "inv-7316750194",
+  "config": "multi_agent",
+  "config_label": "3. Multi-agent + RAG + MCP",
+  "provider": "ollama",
+  "model": "qwen2.5-3b-instruct",
+  "mcp_server": "incidentlens-observability",
+  "window_start": "2026-12-12T19:15:59.873Z",
+  "window_end": "2026-12-12T19:18:00.253Z",
+  "trigger": "On-call engineer requested an investigation of the shop platform for this time window.",
+  "started_at": 1797103383.0407202,
+  "duration_s": 345.03,
+  "status": "completed",
+  "degraded_agents": [],
+  "report": {
+    "incident_detected": true,
+    "severity": "SEV2",
+    "root_cause_category": "application_code_bug",
+    "root_cause_summary": "The order worker is crashing due to a bug in the application code, specifically a KeyError for 'postal_code'. This bug is not explained by the deployment history and is the most likely root cause.",
+    "affected_components": [
+      "shop-api",
+      "order-worker"
+    ],
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "source": "logs",
+        "finding": "Payment declined for order 2375",
+        "quote": "Payment declined for order 2375 at T-60s, first anomalous at T-60s, recent 41.0, max 47.0, last 47.0 at T-0s, first anomalous T-60s, orders_pending: 41.0 at T-60s, first anomalous at T-60s, recent 41."
+      },
+      {
+        "source": "logs",
+        "finding": "Order worker crashed with unhandled exception; exiting",
+        "quote": "Order worker crashed with unhandled exception; exiting at T-60s, first anomalous at T-60s, recent 41.0, max 47.0, last 47.0 at T-0s, first anomalous T-60s, orders_pending: 41.0 at T-60s, first anomol"
+      },
+      {
+        "source": "metrics",
+        "finding": "shop-api orders_pending is 41.0, first anomalous at T-60s",
+        "quote": "orders_pending: 41.0 at T-60s, first anomalous at T-60s, recent 41.0, max 47.0, last 47.0 at T-0s, first anomalous T-60s, orders_pending: 41.0 at T-60s, first anomalous at T-60s, recent 41.0, max 47.0"
+      },
+      {
+        "source": "metrics",
+        "finding": "shop-api oldest_pending_order_age is 52.7071, first anomalous at T-50s",
+        "quote": "oldest_pending_order_age: 52.7071 at T-50s, first anomalous at T-50s, recent 52.7071, max 62.7187, last 62.7187 at T-0s, first anomalous T-50s, oldest_pending_order_age: 52.7071 at T-50s, first anomol"
+      },
+      {
+        "source": "metrics",
+        "finding": "shop-api db_pool_utilization is 0.0333, first anomalous at T-0s",
+        "quote": "db_pool_utilization: 0.0333 at T-0s, first anomalous at T-0s, recent 0.0333, max 0.1, last 0.0 at T-0s, first anomalous T-0s, db_pool_utilization: 0.0333 at T-0s, first anomalous at T-0s, recent 0.033"
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "category": "background_worker_failure",
+        "explanation": "The order worker is crashing, which could be due to a configuration change or a bug in the application code.",
+        "why_less_likely": "No deployment history matches the time of the incident."
+      },
+      {
+        "category": "application_code_bug",
+        "explanation": "The order worker is crashing due to a bug in the application code, specifically a KeyError for 'postal_code'.",
+        "why_less_likely": "The deployment history does not show any changes that would cause this specific error."
+      }
+    ],
+    "remediation_steps": [
+      {
+        "action": "Restart the order worker",
+        "rationale": "The worker is crashing, which could be due to a configuration change or a bug in the application code. Restarting the worker will help resolve the issue.",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-004"
+      },
+      {
+        "action": "Quarantine the poison order(s) so they are skipped",
+        "rationale": "The worker is crashing, which could be due to a configuration change or a bug in the application code. Quarantining the poison order(s) will help prevent the issue from spreading.",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-004"
+      },
+      {
+        "action": "Validate partner payloads at ingestion and catch per-order exceptions in the worker",
+        "rationale": "The worker is crashing, which could be due to a configuration change or a bug in the application code. Validating partner payloads and catching per-order exceptions will help prevent the issue from re",
+        "risk": "low",
+        "requires_approval": false,
+        "runbook_citation": "RB-004"
+      }
+    ],
+    "uncertainty": "The deployment history does not show any changes that would cause this specific error.",
+    "timeline": [
+      {
+        "time": "T-60s",
+        "event": "Payment declines start"
+      },
+      {
+        "time": "T-60s",
+        "event": "Order worker crashes"
+      },
+      {
+        "time": "T-0s",
+        "event": "Orders pending grow"
+      }
+    ]
+  },
+  "agent_findings": {
+    "log_findings": {
+      "summary": "There were multiple instances of payment declines and a critical failure in the order worker. The order worker crashed twice, each time with a KeyError for 'postal_code'. The payment declines occurred over a 10-second window, indicating a potential issue with the payment gateway or the handling of a",
+      "incident_signals_present": true,
+      "evidence": [
+        {
+          "source": "logs",
+          "finding": "Payment declined for order 2375",
+          "quote": "Payment declined for order 2375"
+        },
+        {
+          "source": "logs",
+          "finding": "Order worker crashed with unhandled exception; exiting",
+          "quote": "Order worker crashed with unhandled exception; exiting"
+        },
+        {
+          "source": "logs",
+          "finding": "Order worker crashed with unhandled exception; exiting",
+          "quote": "Order worker crashed with unhandled exception; exiting"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "order-worker"
+      ],
+      "anomalies": [
+        {
+          "service": "shop-api",
+          "level": "WARNING",
+          "pattern": "Payment declined for order <n>",
+          "count": 7,
+          "first_seen": "2026-12-12T19:16:37.946Z"
+        },
+        {
+          "service": "order-worker",
+          "level": "CRITICAL",
+          "pattern": "Order worker crashed with unhandled exception; exiting",
+          "count": 1,
+          "first_seen": "2026-12-12T19:16:50.846Z"
+        },
+        {
+          "service": "order-worker",
+          "level": "CRITICAL",
+          "pattern": "Order worker crashed with unhandled exception; exiting",
+          "count": 1,
+          "first_seen": "2026-12-12T19:16:50.843Z"
+        }
+      ]
+    },
+    "metric_findings": {
+      "summary": "shop-api orders_pending is 41.0, first anomalous at T-60s, oldest_pending_order_age is 52.7071, first anomalous at T-50s, db_pool_utilization is 0.0333, first anomalous at T-0s, order-worker is down, first anomalous at T-60s, active_at: 2026-12-12T19:16:54.897102845Z, summary: order-worker metrics e",
+      "incident_signals_present": true,
+      "database_status": "reachable, connect_ms: 26.9, server_version: 16.16, uptime_seconds: 2415, max_connections: 60, connections_total: 5, connections_by_application_and_state: idle, sessions_waiting_on_locks: 0, database:",
+      "service_health": "order-worker is down, first anomalous at T-60s, active_at: 2026-12-12T19:16:54.897102845Z, summary: order-worker metrics endpoint is not reachable, order-worker is down, first anomalous at T-60s, last",
+      "evidence": [
+        {
+          "source": "metrics",
+          "finding": "shop-api orders_pending is 41.0, first anomalous at T-60s",
+          "quote": "orders_pending: 41.0 at T-60s, first anomalous at T-60s, recent 41.0, max 47.0, last 47.0 at T-0s, first anomalous T-60s, orders_pending: 41.0 at T-60s, first anomalous at T-60s, recent 41.0, max 47.0"
+        },
+        {
+          "source": "metrics",
+          "finding": "shop-api oldest_pending_order_age is 52.7071, first anomalous at T-50s",
+          "quote": "oldest_pending_order_age: 52.7071 at T-50s, first anomalous at T-50s, recent 52.7071, max 62.7187, last 62.7187 at T-0s, first anomalous T-50s, oldest_pending_order_age: 52.7071 at T-50s, first anomol"
+        },
+        {
+          "source": "metrics",
+          "finding": "shop-api db_pool_utilization is 0.0333, first anomalous at T-0s",
+          "quote": "db_pool_utilization: 0.0333 at T-0s, first anomalous at T-0s, recent 0.0333, max 0.1, last 0.0 at T-0s, first anomalous T-0s, db_pool_utilization: 0.0333 at T-0s, first anomalous at T-0s, recent 0.033"
+        }
+      ],
+      "suspected_components": [
+        "shop-api",
+        "order-worker"
+      ],
+      "anomalies": [
+        {
+          "metric": "orders_pending",
+          "baseline": "orders_pending: 0.6",
+          "current": "41.0",
+          "first_anomalous_at": "T-60s"
+        },
+        {
+          "metric": "oldest_pending_order_age",
+          "baseline": "oldest_pending_order_age: 0.1881",
+          "current": "52.7071",
+          "first_anomalous_at": "T-50s"
+        },
+        {
+          "metric": "db_pool_utilization",
+          "baseline": "db_pool_utilization: 0.02",
+          "current": "0.0333",
+          "first_anomalous_at": "T-0s"
+        }
+      ]
+    },
+    "runbook_findings": {
+      "queries": [
+        "Order worker crashed with unhandled exception; exiting builtins.KeyError; Payment declined for order <n>",
+        "KeyError 'postal_code' in order worker AND order worker metrics e",
+        "shop-api orders_pending metric anomaly AND order worker metrics e"
+      ],
+      "components_filter": [],
+      "documents": [
+        {
+          "chunk_id": "RB-004::symptoms::0",
+          "doc_id": "RB-004",
+          "title": "Order worker crashed or stopped processing",
+          "section": "Symptoms",
+          "text": "Order worker crashed or stopped processing \u2014 Symptoms\n- `worker_up` (`up{job=\"order-worker\"}`) drops to 0 and `OrderWorkerDown` fires;\n  `get_service_health` shows the `order-worker` scrape target as `down` with a\n  connection-refused error and a growing `order_worker_last_heartbeat_age_s`.\n- `orders_pending` grows steadily and `oldest_pending_order_age` increases\n  (`OrderBacklogGrowing`).\n- `worker_throughput` falls to zero / no data.\n- order-worker logs end with CRITICAL `Order worker crashed with unhandled\n  exception; exiting` plus a stack trace, and then no further worker logs\n  (`last_log_seen_by_service` for order-worker stops advancing).\n- shop-api `error_rate` and latency are normal.",
+          "path": "knowledge_base/runbooks/RB-004-order-worker-failure.md",
+          "score": 0.6461,
+          "doc_type": "runbook",
+          "components": "order-worker",
+          "failure_modes": "background_worker_failure",
+          "filtered": false,
+          "citation": "[RB-004] Order worker crashed or stopped processing \u00a7 Symptoms (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+          "excerpt": "Order worker crashed or stopped processing \u2014 Symptoms\n- `worker_up` (`up{job=\"order-worker\"}`) drops to 0 and `OrderWorkerDown` fires;\n  `get_service_health` shows the `order-worker` scrape target as `down` with a\n  connection-refused error and a growing `order_worker_last_heartbeat_age_s`.\n- `orders_pending` grows steadily and `oldest_pending_order_age` increases\n  (`OrderBacklogGrowing`).\n- `worker_throughput` falls to zero / no data.\n- order-worker logs end with CRITICAL `Order worker crashed",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-004::diagnosis::0",
+          "doc_id": "RB-004",
+          "title": "Order worker crashed or stopped processing",
+          "section": "Diagnosis",
+          "text": "Order worker crashed or stopped processing \u2014 Diagnosis\n1. Read the crash stack trace (`get_application_logs` with\n   `service=\"order-worker\"`, `min_level=\"ERROR\"`). A `KeyError` inside\n   `build_shipping_label` means an order has a malformed `shipping_address`\n   (for example `zip` instead of `postal_code` from a partner import).\n2. Identify the poison order: it stays `pending` and is retried first after every\n   restart, so the worker will crash again (crash loop).\n   `SELECT id, source, shipping_address FROM orders WHERE status='pending' AND NOT (shipping_address::jsonb ? 'postal_code');`\n3. If instead the logs show `Failed to poll order queue: OperationalError`, the\n   worker is alive but the database is down \u2014 see RB-001.",
+          "path": "knowledge_base/runbooks/RB-004-order-worker-failure.md",
+          "score": 0.6059,
+          "doc_type": "runbook",
+          "components": "order-worker",
+          "failure_modes": "background_worker_failure",
+          "filtered": false,
+          "citation": "[RB-004] Order worker crashed or stopped processing \u00a7 Diagnosis (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+          "excerpt": "Order worker crashed or stopped processing \u2014 Diagnosis\n1. Read the crash stack trace (`get_application_logs` with\n   `service=\"order-worker\"`, `min_level=\"ERROR\"`). A `KeyError` inside\n   `build_shipping_label` means an order has a malformed `shipping_address`\n   (for example `zip` instead of `postal_code` from a partner import).\n2. Identify the poison order: it stays `pending` and is retried first after every\n   restart, so the worker will crash again (crash loop).\n   `SELECT id, source, shippi",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-012::possible_causes::0",
+          "doc_id": "RB-012",
+          "title": "Growing order backlog (orders stuck in pending)",
+          "section": "Possible causes",
+          "text": "Growing order backlog (orders stuck in pending) \u2014 Possible causes\n1. **Worker not running** \u2014 `worker_up` = 0, worker logs stopped, CRITICAL crash\n   log \u2192 RB-004.\n2. **Database unavailable** \u2014 worker logs `Failed to poll order queue:\n   OperationalError`, `shop_db_up` = 0 \u2192 RB-001. Note the backlog gauge itself is\n   reported by shop-api and stops updating when the DB is down.\n3. **Worker too slow** \u2014 worker up, `worker_throughput` > 0 but lower than the\n   order creation rate (`checkout_rate`). Scale out the worker.",
+          "path": "knowledge_base/runbooks/RB-012-order-backlog.md",
+          "score": 0.6072,
+          "doc_type": "runbook",
+          "components": "order-worker,database",
+          "failure_modes": "background_worker_failure,database_unavailable",
+          "filtered": false,
+          "citation": "[RB-012] Growing order backlog (orders stuck in pending) \u00a7 Possible causes (knowledge_base/runbooks/RB-012-order-backlog.md)",
+          "excerpt": "Growing order backlog (orders stuck in pending) \u2014 Possible causes\n1. **Worker not running** \u2014 `worker_up` = 0, worker logs stopped, CRITICAL crash\n   log \u2192 RB-004.\n2. **Database unavailable** \u2014 worker logs `Failed to poll order queue:\n   OperationalError`, `shop_db_up` = 0 \u2192 RB-001. Note the backlog gauge itself is\n   reported by shop-api and stops updating when the DB is down.\n3. **Worker too slow** \u2014 worker up, `worker_throughput` > 0 but lower than the\n   order creation rate (`checkout_rate`)",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "REF-005::overview::1",
+          "doc_id": "REF-005",
+          "title": "Technical notes \u2014 Prometheus histograms, rates and staleness",
+          "section": "Overview",
+          "text": "Technical notes \u2014 Prometheus histograms, rates and staleness \u2014 Overview\nmeans the worker is not running \u2014 not that it processed zero orders.\n- Gauges reported by one process about another component (e.g. shop-api reporting\n  `shop_orders_pending`) keep their last value when the reporter cannot refresh\n  them.",
+          "path": "knowledge_base/reference/REF-005-prometheus-histograms.md",
+          "score": 0.6749,
+          "doc_type": "reference",
+          "components": "observability",
+          "failure_modes": "",
+          "filtered": false,
+          "citation": "[REF-005] Technical notes \u2014 Prometheus histograms, rates and staleness \u00a7 Overview (knowledge_base/reference/REF-005-prometheus-histograms.md)",
+          "excerpt": "Technical notes \u2014 Prometheus histograms, rates and staleness \u2014 Overview\nmeans the worker is not running \u2014 not that it processed zero orders.\n- Gauges reported by one process about another component (e.g. shop-api reporting\n  `shop_orders_pending`) keep their last value when the reporter cannot refresh\n  them.",
+          "query_components": [],
+          "agent": "runbook_agent"
+        },
+        {
+          "chunk_id": "RB-007::step_3_scope_and_impact::0",
+          "doc_id": "RB-007",
+          "title": "Triage for elevated shop-api error rate",
+          "section": "Step 3 \u2014 scope and impact",
+          "text": "Triage for elevated shop-api error rate \u2014 Step 3 \u2014 scope and impact\n- Is order-worker affected? (`worker_up`, `orders_pending`)\n- When did it start? (`first_anomalous_at` of `error_rate`)",
+          "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+          "score": 0.6466,
+          "doc_type": "runbook",
+          "components": "shop-api",
+          "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+          "filtered": false,
+          "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 3 \u2014 scope and impact (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+          "excerpt": "Triage for elevated shop-api error rate \u2014 Step 3 \u2014 scope and impact\n- Is order-worker affected? (`worker_up`, `orders_pending`)\n- When did it start? (`first_anomalous_at` of `error_rate`)",
+          "query_components": [],
+          "agent": "runbook_agent"
+        }
+      ],
+      "procedures": [
+        {
+          "runbook": "RB-004",
+          "title": "Order worker crashed or stopped processing",
+          "citation": "[RB-004] Order worker crashed or stopped processing \u00a7 Symptoms (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+          "steps": [
+            "Quarantine the poison order(s) so they are skipped: `UPDATE orders SET status='failed' WHERE id=<id>;` (record the id for the partner-integration team).",
+            "Restart the worker: `python -m incidentlens.environment.services restart order-worker`.",
+            "Confirm `worker_up` = 1, `worker_throughput` > 0 and `orders_pending` drains.",
+            "Follow-up: validate partner payloads at ingestion, and catch per-order exceptions in the worker so one bad record cannot stop the queue (dead-letter the order instead)."
+          ]
+        }
+      ]
+    }
+  },
+  "tool_calls": [
+    {
+      "agent": "metrics_agent",
+      "tool": "get_database_status",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 52.3,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 392,
+      "started_at": 1797103383.6080463,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_application_logs",
+      "arguments": {
+        "min_level": "WARNING",
+        "limit": 6
+      },
+      "ok": true,
+      "duration_ms": 141.6,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 1975,
+      "started_at": 1797103383.697394,
+      "llm_selected": false
+    },
+    {
+      "agent": "log_agent",
+      "tool": "get_error_traces",
+      "arguments": {
+        "limit": 5
+      },
+      "ok": true,
+      "duration_ms": 179.2,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2994,
+      "started_at": 1797103383.7350624,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "get_service_health",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 333.1,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 1156,
+      "started_at": 1797103383.8889408,
+      "llm_selected": false
+    },
+    {
+      "agent": "metrics_agent",
+      "tool": "query_metrics",
+      "arguments": {
+        "metric": "overview"
+      },
+      "ok": true,
+      "duration_ms": 431.7,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 2166,
+      "started_at": 1797103383.987517,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "get_deployment_history",
+      "arguments": {},
+      "ok": true,
+      "duration_ms": 7.1,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 1451,
+      "started_at": 1797103568.4547434,
+      "llm_selected": false
+    },
+    {
+      "agent": "root_cause_agent",
+      "tool": "search_incident_history",
+      "arguments": {
+        "query": "Payment declined for order <n> Order worker crashed with unhandled exception; exiting",
+        "limit": 3
+      },
+      "ok": true,
+      "duration_ms": 4.6,
+      "attempts": 1,
+      "error": null,
+      "result_chars": 125,
+      "started_at": 1797103568.4594078,
+      "llm_selected": false
+    }
+  ],
+  "rag_documents": [
+    {
+      "chunk_id": "RB-004::symptoms::0",
+      "doc_id": "RB-004",
+      "title": "Order worker crashed or stopped processing",
+      "section": "Symptoms",
+      "text": "Order worker crashed or stopped processing \u2014 Symptoms\n- `worker_up` (`up{job=\"order-worker\"}`) drops to 0 and `OrderWorkerDown` fires;\n  `get_service_health` shows the `order-worker` scrape target as `down` with a\n  connection-refused error and a growing `order_worker_last_heartbeat_age_s`.\n- `orders_pending` grows steadily and `oldest_pending_order_age` increases\n  (`OrderBacklogGrowing`).\n- `worker_throughput` falls to zero / no data.\n- order-worker logs end with CRITICAL `Order worker crashed with unhandled\n  exception; exiting` plus a stack trace, and then no further worker logs\n  (`last_log_seen_by_service` for order-worker stops advancing).\n- shop-api `error_rate` and latency are normal.",
+      "path": "knowledge_base/runbooks/RB-004-order-worker-failure.md",
+      "score": 0.6461,
+      "doc_type": "runbook",
+      "components": "order-worker",
+      "failure_modes": "background_worker_failure",
+      "filtered": false,
+      "citation": "[RB-004] Order worker crashed or stopped processing \u00a7 Symptoms (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+      "excerpt": "Order worker crashed or stopped processing \u2014 Symptoms\n- `worker_up` (`up{job=\"order-worker\"}`) drops to 0 and `OrderWorkerDown` fires;\n  `get_service_health` shows the `order-worker` scrape target as `down` with a\n  connection-refused error and a growing `order_worker_last_heartbeat_age_s`.\n- `orders_pending` grows steadily and `oldest_pending_order_age` increases\n  (`OrderBacklogGrowing`).\n- `worker_throughput` falls to zero / no data.\n- order-worker logs end with CRITICAL `Order worker crashed",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-004::diagnosis::0",
+      "doc_id": "RB-004",
+      "title": "Order worker crashed or stopped processing",
+      "section": "Diagnosis",
+      "text": "Order worker crashed or stopped processing \u2014 Diagnosis\n1. Read the crash stack trace (`get_application_logs` with\n   `service=\"order-worker\"`, `min_level=\"ERROR\"`). A `KeyError` inside\n   `build_shipping_label` means an order has a malformed `shipping_address`\n   (for example `zip` instead of `postal_code` from a partner import).\n2. Identify the poison order: it stays `pending` and is retried first after every\n   restart, so the worker will crash again (crash loop).\n   `SELECT id, source, shipping_address FROM orders WHERE status='pending' AND NOT (shipping_address::jsonb ? 'postal_code');`\n3. If instead the logs show `Failed to poll order queue: OperationalError`, the\n   worker is alive but the database is down \u2014 see RB-001.",
+      "path": "knowledge_base/runbooks/RB-004-order-worker-failure.md",
+      "score": 0.6059,
+      "doc_type": "runbook",
+      "components": "order-worker",
+      "failure_modes": "background_worker_failure",
+      "filtered": false,
+      "citation": "[RB-004] Order worker crashed or stopped processing \u00a7 Diagnosis (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+      "excerpt": "Order worker crashed or stopped processing \u2014 Diagnosis\n1. Read the crash stack trace (`get_application_logs` with\n   `service=\"order-worker\"`, `min_level=\"ERROR\"`). A `KeyError` inside\n   `build_shipping_label` means an order has a malformed `shipping_address`\n   (for example `zip` instead of `postal_code` from a partner import).\n2. Identify the poison order: it stays `pending` and is retried first after every\n   restart, so the worker will crash again (crash loop).\n   `SELECT id, source, shippi",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-012::possible_causes::0",
+      "doc_id": "RB-012",
+      "title": "Growing order backlog (orders stuck in pending)",
+      "section": "Possible causes",
+      "text": "Growing order backlog (orders stuck in pending) \u2014 Possible causes\n1. **Worker not running** \u2014 `worker_up` = 0, worker logs stopped, CRITICAL crash\n   log \u2192 RB-004.\n2. **Database unavailable** \u2014 worker logs `Failed to poll order queue:\n   OperationalError`, `shop_db_up` = 0 \u2192 RB-001. Note the backlog gauge itself is\n   reported by shop-api and stops updating when the DB is down.\n3. **Worker too slow** \u2014 worker up, `worker_throughput` > 0 but lower than the\n   order creation rate (`checkout_rate`). Scale out the worker.",
+      "path": "knowledge_base/runbooks/RB-012-order-backlog.md",
+      "score": 0.6072,
+      "doc_type": "runbook",
+      "components": "order-worker,database",
+      "failure_modes": "background_worker_failure,database_unavailable",
+      "filtered": false,
+      "citation": "[RB-012] Growing order backlog (orders stuck in pending) \u00a7 Possible causes (knowledge_base/runbooks/RB-012-order-backlog.md)",
+      "excerpt": "Growing order backlog (orders stuck in pending) \u2014 Possible causes\n1. **Worker not running** \u2014 `worker_up` = 0, worker logs stopped, CRITICAL crash\n   log \u2192 RB-004.\n2. **Database unavailable** \u2014 worker logs `Failed to poll order queue:\n   OperationalError`, `shop_db_up` = 0 \u2192 RB-001. Note the backlog gauge itself is\n   reported by shop-api and stops updating when the DB is down.\n3. **Worker too slow** \u2014 worker up, `worker_throughput` > 0 but lower than the\n   order creation rate (`checkout_rate`)",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "REF-005::overview::1",
+      "doc_id": "REF-005",
+      "title": "Technical notes \u2014 Prometheus histograms, rates and staleness",
+      "section": "Overview",
+      "text": "Technical notes \u2014 Prometheus histograms, rates and staleness \u2014 Overview\nmeans the worker is not running \u2014 not that it processed zero orders.\n- Gauges reported by one process about another component (e.g. shop-api reporting\n  `shop_orders_pending`) keep their last value when the reporter cannot refresh\n  them.",
+      "path": "knowledge_base/reference/REF-005-prometheus-histograms.md",
+      "score": 0.6749,
+      "doc_type": "reference",
+      "components": "observability",
+      "failure_modes": "",
+      "filtered": false,
+      "citation": "[REF-005] Technical notes \u2014 Prometheus histograms, rates and staleness \u00a7 Overview (knowledge_base/reference/REF-005-prometheus-histograms.md)",
+      "excerpt": "Technical notes \u2014 Prometheus histograms, rates and staleness \u2014 Overview\nmeans the worker is not running \u2014 not that it processed zero orders.\n- Gauges reported by one process about another component (e.g. shop-api reporting\n  `shop_orders_pending`) keep their last value when the reporter cannot refresh\n  them.",
+      "query_components": [],
+      "agent": "runbook_agent"
+    },
+    {
+      "chunk_id": "RB-007::step_3_scope_and_impact::0",
+      "doc_id": "RB-007",
+      "title": "Triage for elevated shop-api error rate",
+      "section": "Step 3 \u2014 scope and impact",
+      "text": "Triage for elevated shop-api error rate \u2014 Step 3 \u2014 scope and impact\n- Is order-worker affected? (`worker_up`, `orders_pending`)\n- When did it start? (`first_anomalous_at` of `error_rate`)",
+      "path": "knowledge_base/runbooks/RB-007-high-error-rate-triage.md",
+      "score": 0.6466,
+      "doc_type": "runbook",
+      "components": "shop-api",
+      "failure_modes": "database_unavailable,database_connection_pool_exhaustion,configuration_error,application_code_bug",
+      "filtered": false,
+      "citation": "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 3 \u2014 scope and impact (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)",
+      "excerpt": "Triage for elevated shop-api error rate \u2014 Step 3 \u2014 scope and impact\n- Is order-worker affected? (`worker_up`, `orders_pending`)\n- When did it start? (`first_anomalous_at` of `error_rate`)",
+      "query_components": [],
+      "agent": "runbook_agent"
+    }
+  ],
+  "steps": [
+    {
+      "t": 1797103383.5556357,
+      "agent": "log_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797103383.5556593,
+      "agent": "metrics_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797103383.6080894,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_database_status ok",
+      "tool": "get_database_status",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103383.6974688,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_application_logs ok",
+      "tool": "get_application_logs",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103383.7352078,
+      "agent": "log_agent",
+      "status": "tool_call",
+      "detail": "get_error_traces ok",
+      "tool": "get_error_traces",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103383.8890285,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "get_service_health ok",
+      "tool": "get_service_health",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103383.987617,
+      "agent": "metrics_agent",
+      "status": "tool_call",
+      "detail": "query_metrics ok",
+      "tool": "query_metrics",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103507.7574677,
+      "agent": "log_agent",
+      "status": "completed",
+      "detail": "There were multiple instances of payment declines and a critical failure in the order worker. The order worker crashed twice, each time with a KeyError for 'postal_code'. The payment declines occurred"
+    },
+    {
+      "t": 1797103557.5972877,
+      "agent": "metrics_agent",
+      "status": "completed",
+      "detail": "shop-api orders_pending is 41.0, first anomalous at T-60s, oldest_pending_order_age is 52.7071, first anomalous at T-50s, db_pool_utilization is 0.0333, first anomalous at T-0s, order-worker is down, "
+    },
+    {
+      "t": 1797103557.5981734,
+      "agent": "runbook_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797103568.4467857,
+      "agent": "runbook_agent",
+      "status": "completed",
+      "detail": "5 chunks, 1 procedures",
+      "citations": [
+        "[RB-004] Order worker crashed or stopped processing \u00a7 Symptoms (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+        "[RB-004] Order worker crashed or stopped processing \u00a7 Diagnosis (knowledge_base/runbooks/RB-004-order-worker-failure.md)",
+        "[RB-012] Growing order backlog (orders stuck in pending) \u00a7 Possible causes (knowledge_base/runbooks/RB-012-order-backlog.md)",
+        "[REF-005] Technical notes \u2014 Prometheus histograms, rates and staleness \u00a7 Overview (knowledge_base/reference/REF-005-prometheus-histograms.md)",
+        "[RB-007] Triage for elevated shop-api error rate \u00a7 Step 3 \u2014 scope and impact (knowledge_base/runbooks/RB-007-high-error-rate-triage.md)"
+      ]
+    },
+    {
+      "t": 1797103568.4475048,
+      "agent": "root_cause_agent",
+      "status": "started",
+      "detail": ""
+    },
+    {
+      "t": 1797103568.4548016,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "get_deployment_history ok",
+      "tool": "get_deployment_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103568.4594307,
+      "agent": "root_cause_agent",
+      "status": "tool_call",
+      "detail": "search_incident_history ok",
+      "tool": "search_incident_history",
+      "llm_selected": false
+    },
+    {
+      "t": 1797103727.896787,
+      "agent": "root_cause_agent",
+      "status": "completed",
+      "detail": "application_code_bug (confidence 0.90)"
+    }
+  ],
+  "llm_calls": [
+    {
+      "agent": "log_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 2297,
+      "completion_tokens": 2,
+      "duration_s": 23.6,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "tool_selection",
+      "prompt_tokens": 1499,
+      "completion_tokens": 4,
+      "duration_s": 39.1,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "log_agent",
+      "purpose": "findings",
+      "prompt_tokens": 2034,
+      "completion_tokens": 467,
+      "duration_s": 100.42,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "metrics_agent",
+      "purpose": "findings",
+      "prompt_tokens": 1288,
+      "completion_tokens": 940,
+      "duration_s": 134.51,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "runbook_agent",
+      "purpose": "query_planning",
+      "prompt_tokens": 372,
+      "completion_tokens": 82,
+      "duration_s": 10.68,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    },
+    {
+      "agent": "root_cause_agent",
+      "purpose": "root_cause_report",
+      "prompt_tokens": 2729,
+      "completion_tokens": 1218,
+      "duration_s": 159.44,
+      "attempts": 1,
+      "truncated": false,
+      "repaired": false,
+      "model": "qwen2.5-3b-instruct"
+    }
+  ],
+  "usage": {
+    "llm_calls": 6,
+    "failed_llm_calls": 0,
+    "prompt_tokens": 10219,
+    "completion_tokens": 2713,
+    "total_tokens": 12932,
+    "llm_time_s": 467.75,
+    "cost_usd": 0.0
+  },
+  "errors": []
+}
