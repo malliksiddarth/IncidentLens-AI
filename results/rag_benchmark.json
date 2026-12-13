@@ -1,0 +1,524 @@
+{
+  "summary": {
+    "queries": 26,
+    "top_k": 4,
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "hit_at_1": 0.9230769230769231,
+    "hit_at_3": 1.0,
+    "hit_at_4": 1.0,
+    "primary_doc_at_1": 0.8461538461538461,
+    "mrr": 0.9615384615384616,
+    "latency_ms_mean": 17.45769230769231,
+    "latency_ms_p95": 18.8
+  },
+  "queries": [
+    {
+      "query": "QueuePool limit of size 5 overflow 5 reached, connection timed out",
+      "relevant": [
+        "RB-002",
+        "REF-003"
+      ],
+      "retrieved": [
+        "RB-002",
+        "REF-003",
+        "RB-007",
+        "RB-008"
+      ],
+      "top_score": 0.5351,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.5
+    },
+    {
+      "query": "Timed out acquiring database connection during list_products, 503 database busy",
+      "relevant": [
+        "RB-002"
+      ],
+      "retrieved": [
+        "RB-002",
+        "RB-001",
+        "RB-007",
+        "RB-009"
+      ],
+      "top_score": 0.6034,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 18.4
+    },
+    {
+      "query": "many postgres sessions idle in transaction from shop-api holding connections",
+      "relevant": [
+        "RB-002",
+        "REF-004",
+        "RB-009"
+      ],
+      "retrieved": [
+        "RB-002",
+        "REF-004",
+        "RB-009",
+        "REF-001"
+      ],
+      "top_score": 0.7312,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.5
+    },
+    {
+      "query": "connection refused to postgres port 5432, database health check failed OperationalError",
+      "relevant": [
+        "RB-001"
+      ],
+      "retrieved": [
+        "RB-011",
+        "RB-001",
+        "RB-007",
+        "RB-002"
+      ],
+      "top_score": 0.7924,
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": false,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 16.9
+    },
+    {
+      "query": "shop_db_up is 0 and every endpoint returns 503",
+      "relevant": [
+        "RB-001",
+        "RB-007"
+      ],
+      "retrieved": [
+        "RB-001",
+        "RB-002",
+        "RB-012",
+        "RB-007"
+      ],
+      "top_score": 0.6523,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.2
+    },
+    {
+      "query": "order worker cannot poll the order queue, database unreachable",
+      "relevant": [
+        "RB-001",
+        "RB-004"
+      ],
+      "retrieved": [
+        "RB-004",
+        "RB-012",
+        "RB-001",
+        "REF-001"
+      ],
+      "top_score": 0.5611,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": false,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 14.8
+    },
+    {
+      "query": "Slow payment gateway response: 2400 ms (threshold 1000 ms)",
+      "relevant": [
+        "RB-003"
+      ],
+      "retrieved": [
+        "RB-003",
+        "RB-008",
+        "REF-002",
+        "RB-010"
+      ],
+      "top_score": 0.7641,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 14.8
+    },
+    {
+      "query": "POST /orders p95 latency 3 seconds while product pages are fast",
+      "relevant": [
+        "RB-003",
+        "RB-008"
+      ],
+      "retrieved": [
+        "RB-003",
+        "RB-008",
+        "REF-002",
+        "RB-012"
+      ],
+      "top_score": 0.5939,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 17.3
+    },
+    {
+      "query": "payment.authorize span dominates checkout trace duration",
+      "relevant": [
+        "RB-003",
+        "RB-008"
+      ],
+      "retrieved": [
+        "RB-003",
+        "RB-008",
+        "REF-002",
+        "RB-009"
+      ],
+      "top_score": 0.6163,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 15.3
+    },
+    {
+      "query": "Order worker crashed with unhandled exception KeyError 'postal_code' in build_shipping_label",
+      "relevant": [
+        "RB-004"
+      ],
+      "retrieved": [
+        "RB-004",
+        "RB-005",
+        "RB-001",
+        "RB-012"
+      ],
+      "top_score": 0.7128,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 32.5
+    },
+    {
+      "query": "orders pending keeps growing and worker heartbeat is stale",
+      "relevant": [
+        "RB-004",
+        "RB-012"
+      ],
+      "retrieved": [
+        "RB-012",
+        "RB-004",
+        "REF-005",
+        "RB-001"
+      ],
+      "top_score": 0.6594,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": false,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 17.1
+    },
+    {
+      "query": "worker_up target down, order backlog increasing",
+      "relevant": [
+        "RB-004",
+        "RB-012"
+      ],
+      "retrieved": [
+        "RB-004",
+        "RB-012",
+        "RB-007",
+        "RB-005"
+      ],
+      "top_score": 0.6095,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 18.8
+    },
+    {
+      "query": "ValueError could not convert string to float: 'eight_percent' in _compute_totals",
+      "relevant": [
+        "RB-005"
+      ],
+      "retrieved": [
+        "RB-005",
+        "REF-005",
+        "REF-003",
+        "RB-010"
+      ],
+      "top_score": 0.352,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 18.6
+    },
+    {
+      "query": "500 errors on checkout began right after Runtime configuration reloaded with new config_version",
+      "relevant": [
+        "RB-005",
+        "RB-006"
+      ],
+      "retrieved": [
+        "RB-005",
+        "RB-006",
+        "REF-002",
+        "RB-007"
+      ],
+      "top_score": 0.6935,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 17.1
+    },
+    {
+      "query": "how do I roll back a bad runtime configuration deployment",
+      "relevant": [
+        "RB-006",
+        "RB-005"
+      ],
+      "retrieved": [
+        "RB-006",
+        "RB-005",
+        "REF-001",
+        "REF-002"
+      ],
+      "top_score": 0.6311,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.6
+    },
+    {
+      "query": "error rate above 5 percent, where do I start triage",
+      "relevant": [
+        "RB-007"
+      ],
+      "retrieved": [
+        "RB-007",
+        "RB-008",
+        "REF-002",
+        "REF-006"
+      ],
+      "top_score": 0.5289,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.9
+    },
+    {
+      "query": "p95 latency regression across all routes, which signals to check first",
+      "relevant": [
+        "RB-008"
+      ],
+      "retrieved": [
+        "RB-008",
+        "RB-003",
+        "REF-002",
+        "RB-007"
+      ],
+      "top_score": 0.5309,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 15.8
+    },
+    {
+      "query": "queries waiting on locks, long running transaction blocking updates",
+      "relevant": [
+        "RB-009",
+        "REF-004"
+      ],
+      "retrieved": [
+        "RB-009",
+        "RB-002",
+        "RB-008",
+        "RB-012"
+      ],
+      "top_score": 0.6719,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 17.6
+    },
+    {
+      "query": "CPU and memory saturation on the host causing slow responses everywhere",
+      "relevant": [
+        "RB-010"
+      ],
+      "retrieved": [
+        "RB-010",
+        "RB-003",
+        "RB-008",
+        "REF-002"
+      ],
+      "top_score": 0.5891,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 23.8
+    },
+    {
+      "query": "intermittent connection resets and DNS failures between services",
+      "relevant": [
+        "RB-011"
+      ],
+      "retrieved": [
+        "RB-011",
+        "RB-003",
+        "RB-005",
+        "RB-010"
+      ],
+      "top_score": 0.6471,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.5
+    },
+    {
+      "query": "oldest pending order age is high but worker is running",
+      "relevant": [
+        "RB-012",
+        "RB-004"
+      ],
+      "retrieved": [
+        "RB-012",
+        "RB-004",
+        "REF-005",
+        "RB-007"
+      ],
+      "top_score": 0.618,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 15.9
+    },
+    {
+      "query": "is a 2% rate of 404 and 422 responses normal background noise",
+      "relevant": [
+        "REF-002"
+      ],
+      "retrieved": [
+        "RB-007",
+        "REF-002",
+        "RB-008",
+        "RB-010"
+      ],
+      "top_score": 0.5252,
+      "hit_at_1": false,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": false,
+      "reciprocal_rank": 0.5,
+      "latency_ms": 16.4
+    },
+    {
+      "query": "which components does the shop platform consist of and how do they talk",
+      "relevant": [
+        "REF-001"
+      ],
+      "retrieved": [
+        "REF-001",
+        "RB-008",
+        "RB-001",
+        "RB-007"
+      ],
+      "top_score": 0.5054,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 17.7
+    },
+    {
+      "query": "how to compute p95 from prometheus histogram buckets",
+      "relevant": [
+        "REF-005"
+      ],
+      "retrieved": [
+        "REF-005",
+        "RB-010",
+        "REF-002",
+        "RB-008"
+      ],
+      "top_score": 0.5769,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 16.6
+    },
+    {
+      "query": "pool_size max_overflow pool_timeout semantics in SQLAlchemy",
+      "relevant": [
+        "REF-003",
+        "RB-002"
+      ],
+      "retrieved": [
+        "REF-003",
+        "RB-002",
+        "REF-001",
+        "RB-001"
+      ],
+      "top_score": 0.8172,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 15.6
+    },
+    {
+      "query": "declare severity and communicate status during an incident",
+      "relevant": [
+        "REF-006"
+      ],
+      "retrieved": [
+        "REF-006",
+        "RB-006",
+        "RB-004",
+        "RB-007"
+      ],
+      "top_score": 0.4442,
+      "hit_at_1": true,
+      "hit_at_3": true,
+      "hit_at_4": true,
+      "primary_at_1": true,
+      "reciprocal_rank": 1.0,
+      "latency_ms": 13.7
+    }
+  ]
+}
